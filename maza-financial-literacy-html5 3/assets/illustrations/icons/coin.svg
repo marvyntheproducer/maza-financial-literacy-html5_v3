@@ -1,0 +1,6 @@
+<svg width="100%" viewBox="0 0 90 100" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Moeda</title>
+<circle cx="45" cy="50" r="34" fill="#F26A21"/>
+<circle cx="45" cy="50" r="24" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+<circle cx="45" cy="50" r="8" fill="#FFFFFF"/>
+</svg>

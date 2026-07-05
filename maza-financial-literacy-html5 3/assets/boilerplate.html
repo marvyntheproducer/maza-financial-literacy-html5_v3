@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<!--
+  MAZA Financial Literacy — base lesson shell.
+  Copy this file as the starting point for any lesson that isn't already covered by a
+  component in assets/components/. Fully offline: no external fonts, scripts, or images.
+  Replace LESSON_TITLE, screen content, and the audios{} map with real content.
+-->
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>LESSON_TITLE</title>
+<style>
+  :root{
+    /* Standard MAZA visual language. Reuse these variables in every lesson — do not
+       introduce new colours/fonts per lesson, that's how visual drift happens. */
+    --maza-blue:#1CABE2;
+    --maza-blue-dark:#0B7FB0;
+    --maza-orange:#F26A21;
+    --maza-green:#4CAF50;
+    --maza-red:#E2574C;
+    --maza-bg:#F5FAFC;
+    --maza-text:#1A2733;
+    --maza-white:#FFFFFF;
+    --radius:16px;
+    --tap-min:56px; /* minimum tap target size */
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--maza-bg);color:var(--maza-text);
+    -webkit-tap-highlight-color:transparent; touch-action: manipulation;}
+  body{min-height:100vh;display:flex;flex-direction:column;font-size:18px;line-height:1.4;}
+
+  header{padding:16px 20px;background:var(--maza-blue);color:var(--maza-white);
+    display:flex;align-items:center;justify-content:space-between;}
+  header h1{font-size:18px;margin:0;font-weight:600;}
+  .progress{height:8px;background:rgba(255,255,255,.35);border-radius:4px;overflow:hidden;
+    width:100%;margin-top:8px;}
+  .progress-fill{height:100%;background:var(--maza-white);width:0%;transition:width .3s ease;}
+
+  main{flex:1;padding:24px 20px;display:flex;flex-direction:column;gap:16px;}
+
+  .screen{display:none;flex-direction:column;gap:16px;}
+  .screen.active{display:flex;}
+
+  .card{background:var(--maza-white);border-radius:var(--radius);padding:20px;
+    box-shadow:0 2px 8px rgba(0,0,0,.06);}
+
+  button, .btn{
+    font-family:inherit;font-size:17px;font-weight:600;border:none;border-radius:12px;
+    min-height:var(--tap-min);padding:12px 20px;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn-primary{background:var(--maza-orange);color:var(--maza-white);}
+  .btn-secondary{background:var(--maza-white);color:var(--maza-blue-dark);
+    border:2px solid var(--maza-blue);}
+  .btn-audio{background:var(--maza-blue);color:var(--maza-white);border-radius:50%;
+    width:var(--tap-min);height:var(--tap-min);padding:0;flex-shrink:0;}
+  button:active{transform:scale(0.97);}
+  button:disabled{opacity:.5;cursor:default;}
+
+  .feedback{border-radius:12px;padding:14px 16px;font-weight:600;display:none;}
+  .feedback.show{display:block;}
+  .feedback.correct{background:#E7F6E7;color:#1E7B1E;}
+  .feedback.incorrect{background:#FBEAEA;color:#B3261E;}
+
+  nav.lesson-nav{display:flex;justify-content:space-between;padding:16px 20px;
+    background:var(--maza-white);border-top:1px solid #E3EEF3;}
+
+  /* Results / trophy screen — inline SVG so it can never fail to render, unlike a
+     blank/missing icon file (a real past defect). */
+  .results{text-align:center;padding:32px 20px;}
+  .trophy{width:120px;height:120px;margin:0 auto 16px;}
+
+  img{max-width:100%;display:block;}
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="lessonTitle">LESSON_TITLE</h1>
+</header>
+<div class="progress" style="margin:0 20px 0;width:calc(100% - 40px);align-self:center;">
+  <div class="progress-fill" id="progressFill"></div>
+</div>
+
+<main id="screens">
+  <!-- Example screen. Duplicate this pattern for each step of the lesson. -->
+  <section class="screen active" data-screen="1">
+    <div class="card">
+      <button class="btn-audio" data-play="intro" aria-label="Ouvir narração">🔊</button>
+      <p>Texto do ecrã aqui.</p>
+      <img src="" alt="Descrição concreta da imagem, nunca deixar em branco." style="display:none;">
+    </div>
+    <div class="feedback" id="feedback1"></div>
+  </section>
+</main>
+
+<nav class="lesson-nav">
+  <button class="btn btn-secondary" id="backBtn">Voltar</button>
+  <button class="btn btn-primary" id="nextBtn">Seguinte</button>
+</nav>
+
+<script>
+/*
+  audios{} — every narration clip embedded as base64 MP3, matching the existing MAZA
+  lesson pattern. Keep clips short and compressed; this is the main driver of file size.
+  Example (truncate/replace with real base64 data):
+  const audios = {
+    intro: "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4LjI5LjEwMAAAAAAAAAAAAAAA..."
+  };
+*/
+const audios = {
+  // intro: "data:audio/mp3;base64,..."
+};
+
+let currentAudio = null;
+document.querySelectorAll('[data-play]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const key = btn.getAttribute('data-play');
+    if(!audios[key]) return;
+    if(currentAudio){ currentAudio.pause(); currentAudio.currentTime = 0; }
+    currentAudio = new Audio(audios[key]);
+    currentAudio.play();
+  });
+});
+
+// Stop any playing narration immediately on any answer/interaction — a repeat past
+// defect was narration continuing to play over the next screen.
+function stopNarration(){
+  if(currentAudio){ currentAudio.pause(); currentAudio.currentTime = 0; }
+}
+
+// Simple screen navigation. Replace with real validation (e.g. "must answer before Next")
+// per lesson as needed.
+const screens = Array.from(document.querySelectorAll('.screen'));
+let idx = 0;
+function render(){
+  screens.forEach((s,i)=> s.classList.toggle('active', i===idx));
+  document.getElementById('progressFill').style.width = ((idx+1)/screens.length*100)+'%';
+  document.getElementById('backBtn').disabled = idx===0;
+  document.getElementById('nextBtn').textContent = (idx===screens.length-1) ? 'Concluir' : 'Seguinte';
+}
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  stopNarration();
+  if(idx < screens.length-1){ idx++; render(); }
+  else { showResults(); }
+});
+document.getElementById('backBtn').addEventListener('click', ()=>{
+  stopNarration();
+  if(idx>0){ idx--; render(); }
+});
+render();
+
+// Results screen with an inline SVG trophy (never fails to render, unlike an external icon)
+function showResults(){
+  document.getElementById('screens').innerHTML = `
+    <section class="screen active results">
+      <svg class="trophy" viewBox="0 0 100 100" role="img" aria-label="Troféu de conclusão">
+        <circle cx="50" cy="38" r="26" fill="none" stroke="var(--maza-orange)" stroke-width="6"/>
+        <path d="M24 38 Q10 38 10 24 Q10 14 24 16" fill="none" stroke="var(--maza-orange)" stroke-width="5"/>
+        <path d="M76 38 Q90 38 90 24 Q90 14 76 16" fill="none" stroke="var(--maza-orange)" stroke-width="5"/>
+        <rect x="42" y="60" width="16" height="14" fill="var(--maza-orange)"/>
+        <rect x="30" y="74" width="40" height="8" rx="3" fill="var(--maza-orange)"/>
+      </svg>
+      <h2>Parabéns!</h2>
+      <p>Concluíste esta lição.</p>
+      <button class="btn btn-primary" onclick="location.reload()">Repetir</button>
+    </section>`;
+}
+
+/*
+  Scores/state: if this lesson stores any progress, scope storage to a fresh in-memory
+  variable per load (as above) rather than any persistent store shared across users of
+  the same device — a shared/borrowed phone showing a previous learner's result was a
+  real past defect.
+*/
+</script>
+</body>
+</html>

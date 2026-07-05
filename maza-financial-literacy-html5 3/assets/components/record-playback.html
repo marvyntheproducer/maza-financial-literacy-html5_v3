@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!--
+  Record & playback component. Use for: goal commitment ("say your SMART goal out loud"),
+  vocabulary pronunciation practice, reflection prompts.
+
+  HARD RULES (see SKILL.md "The microphone component, specifically"):
+  - Record-and-playback ONLY. Never wire this to speech recognition or grading of any kind.
+  - Never block progression on mic permission — Skip must always be visible and functional.
+  - Nothing is uploaded or stored beyond the current page session (this must also be true in
+    fact, not just claimed to the learner).
+  - Test inside the actual Learning Passport/MAZA webview early — getUserMedia permission
+    prompts can behave differently there than in a normal mobile browser.
+-->
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Diz em Voz Alta</title>
+<style>
+  :root{ --maza-blue:#1CABE2; --maza-orange:#F26A21; --maza-green:#4CAF50; --maza-red:#E2574C;
+    --maza-bg:#F5FAFC; --maza-text:#1A2733; --maza-white:#FFFFFF;
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  body{margin:0;background:var(--maza-bg);color:var(--maza-text);padding:20px;
+    display:flex;flex-direction:column;align-items:center;}
+  h1{font-size:18px;text-align:center;max-width:420px;}
+  .prompt{background:var(--maza-white);border-radius:16px;padding:20px;max-width:420px;
+    text-align:center;font-size:17px;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+  .privacy-note{font-size:13px;color:#5A6B76;text-align:center;max-width:380px;margin:10px 0 20px;}
+
+  .record-area{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:10px;}
+  .mic-btn{width:88px;height:88px;border-radius:50%;border:none;background:var(--maza-red);
+    color:#fff;font-size:34px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .mic-btn.recording{animation:pulse 1.2s infinite;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(226,87,76,.5);}70%{box-shadow:0 0 0 22px rgba(226,87,76,0);}100%{box-shadow:0 0 0 0 rgba(226,87,76,0);}}
+  .rec-status{font-weight:600;min-height:22px;}
+
+  .playback-row{display:flex;gap:10px;margin-top:8px;}
+  button.pill{font-size:15px;font-weight:600;border:none;border-radius:10px;
+    min-height:48px;padding:10px 18px;cursor:pointer;}
+  .pill-primary{background:var(--maza-blue);color:#fff;}
+  .pill-secondary{background:var(--maza-white);border:2px solid var(--maza-blue);color:var(--maza-blue-dark, #0B7FB0);}
+
+  .skip{margin-top:24px;background:none;border:none;color:#5A6B76;font-size:15px;
+    text-decoration:underline;cursor:pointer;padding:12px;}
+
+  .unavailable{background:#FFF3EA;border-radius:12px;padding:16px;text-align:center;
+    max-width:380px;margin-top:16px;font-size:15px;}
+</style>
+</head>
+<body>
+<h1 id="title">Diz o Teu Objectivo em Voz Alta</h1>
+<div class="prompt" id="promptText">Grava-te a dizer o teu objectivo SMART. Depois podes ouvir-te.</div>
+<p class="privacy-note">A tua gravação fica só neste dispositivo, nesta sessão. Não é enviada,
+  guardada nem avaliada por ninguém.</p>
+
+<div class="record-area" id="recordArea">
+  <button class="mic-btn" id="micBtn" aria-label="Gravar">🎙️</button>
+  <div class="rec-status" id="recStatus">Toca para gravar</div>
+  <div class="playback-row" id="playbackRow" style="display:none;">
+    <button class="pill pill-primary" id="playBtn">▶ Ouvir</button>
+    <button class="pill pill-secondary" id="reRecordBtn">Gravar de Novo</button>
+  </div>
+</div>
+
+<div class="unavailable" id="unavailableMsg" style="display:none;">
+  Não foi possível aceder ao microfone neste dispositivo. Sem problema — podes continuar
+  na mesma.
+</div>
+
+<button class="skip" id="skipBtn">Saltar este passo →</button>
+
+<script>
+/*
+  Record-and-playback only. `audioChunks` / the resulting blob never leaves this page:
+  no fetch(), no upload, no localStorage/sessionStorage persistence (per artifact rules
+  and per this skill's privacy guarantee — it must actually be true, not just stated).
+*/
+let mediaRecorder = null;
+let audioChunks = [];
+let recordedUrl = null;
+let isRecording = false;
+
+const micBtn = document.getElementById('micBtn');
+const recStatus = document.getElementById('recStatus');
+const playbackRow = document.getElementById('playbackRow');
+const unavailableMsg = document.getElementById('unavailableMsg');
+
+async function startRecording(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    showUnavailable();
+    return;
+  }
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+    mediaRecorder.onstop = () => {
+      const blob = new Blob(audioChunks, { type: 'audio/webm' });
+      recordedUrl = URL.createObjectURL(blob);
+      playbackRow.style.display = 'flex';
+      recStatus.textContent = 'Gravação pronta.';
+      // Release the mic stream once done recording
+      stream.getTracks().forEach(t => t.stop());
+    };
+    mediaRecorder.start();
+    isRecording = true;
+    micBtn.classList.add('recording');
+    micBtn.textContent = '⏹️';
+    recStatus.textContent = 'A gravar... toca outra vez para parar.';
+  } catch(err){
+    // Permission denied, no mic present, or blocked by the embedding webview.
+    showUnavailable();
+  }
+}
+
+function stopRecording(){
+  if(mediaRecorder && isRecording){
+    mediaRecorder.stop();
+  }
+  isRecording = false;
+  micBtn.classList.remove('recording');
+  micBtn.textContent = '🎙️';
+}
+
+function showUnavailable(){
+  unavailableMsg.style.display = 'block';
+  document.getElementById('recordArea').style.display = 'none';
+}
+
+micBtn.addEventListener('click', ()=>{
+  if(isRecording){ stopRecording(); }
+  else { startRecording(); }
+});
+
+document.getElementById('playBtn').addEventListener('click', ()=>{
+  if(!recordedUrl) return;
+  new Audio(recordedUrl).play();
+});
+
+document.getElementById('reRecordBtn').addEventListener('click', ()=>{
+  playbackRow.style.display = 'none';
+  recStatus.textContent = 'Toca para gravar';
+  startRecording();
+});
+
+// Skip must always work, regardless of mic state — this exercise never blocks progression.
+document.getElementById('skipBtn').addEventListener('click', ()=>{
+  // Replace with real navigation to the next screen in the lesson.
+  alert('Continuar para o próximo ecrã (ligar à navegação real da lição).');
+});
+</script>
+</body>
+</html>

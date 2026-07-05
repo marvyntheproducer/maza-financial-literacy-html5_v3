@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<!--
+  Sorting/categorization component. Use for: Needs vs Wants, Fixed vs Variable costs,
+  ESSD/GPGD choices. Primary interaction is TAP-TO-SELECT then TAP-A-BUCKET, not drag —
+  drag-and-drop failing on touch devices is the most common past defect, so this pattern
+  avoids it entirely rather than trying to make drag bulletproof. Pointer Events drag is
+  included as a progressive enhancement but tap always works even if drag doesn't.
+-->
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Organizar</title>
+<style>
+  :root{ --maza-blue:#1CABE2; --maza-orange:#F26A21; --maza-green:#4CAF50; --maza-red:#E2574C;
+    --maza-bg:#F5FAFC; --maza-text:#1A2733; --maza-white:#FFFFFF;
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  body{margin:0;background:var(--maza-bg);color:var(--maza-text);padding:20px;}
+  h1{font-size:18px;text-align:center;}
+  p.hint{text-align:center;font-size:15px;color:#4A5C68;}
+
+  .pool{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0;
+    min-height:64px;padding:12px;background:var(--maza-white);border-radius:14px;}
+  .item{background:var(--maza-blue);color:#fff;border-radius:12px;padding:12px 16px;
+    font-weight:600;cursor:pointer;min-height:56px;display:flex;align-items:center;
+    justify-content:center;text-align:center;user-select:none;}
+  .item.selected{outline:4px solid var(--maza-orange);}
+  .item.placed{display:none;}
+
+  .buckets{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .bucket{background:var(--maza-white);border:3px dashed #B9D6E3;border-radius:14px;
+    min-height:120px;padding:12px;}
+  .bucket h2{font-size:15px;text-align:center;margin:0 0 8px;}
+  .bucket.dragover{border-color:var(--maza-orange);background:#FFF3EA;}
+  .bucket .placed-item{background:var(--maza-white);border:2px solid var(--maza-green);
+    border-radius:10px;padding:8px;margin-bottom:6px;font-size:14px;font-weight:600;text-align:center;}
+  .bucket .placed-item.wrong-flash{border-color:var(--maza-red);}
+
+  .status{text-align:center;margin-top:14px;font-weight:600;min-height:24px;}
+  .done{text-align:center;display:none;margin-top:12px;}
+  .done.show{display:block;}
+  button{font-size:17px;font-weight:600;border:none;border-radius:12px;min-height:56px;
+    padding:12px 24px;background:var(--maza-orange);color:#fff;cursor:pointer;}
+</style>
+</head>
+<body>
+<h1 id="title">Necessidade ou Desejo?</h1>
+<p class="hint">Toca num cartão e depois toca na categoria certa. (Também podes arrastar.)</p>
+
+<div class="pool" id="pool"></div>
+
+<div class="buckets" id="buckets"></div>
+<div class="status" id="status" aria-live="polite"></div>
+<div class="done" id="done">
+  <p><strong>Concluíste!</strong></p>
+  <button onclick="location.reload()">Repetir</button>
+</div>
+
+<script>
+// Replace with real content. `category` must match one of BUCKETS' ids exactly.
+const ITEMS = [
+  { id: 1, text: "Comida",        category: "necessidade" },
+  { id: 2, text: "Ténis novos",   category: "desejo" },
+  { id: 3, text: "Transporte",    category: "necessidade" },
+  { id: 4, text: "Saldo extra",   category: "desejo" },
+];
+const BUCKETS = [
+  { id: "necessidade", label: "Necessidade" },
+  { id: "desejo",       label: "Desejo" },
+];
+
+function shuffle(arr){ return arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]); }
+
+const pool = document.getElementById('pool');
+const bucketsEl = document.getElementById('buckets');
+let placedCount = 0;
+let selectedItem = null;
+
+BUCKETS.forEach(b=>{
+  const el = document.createElement('div');
+  el.className = 'bucket';
+  el.dataset.id = b.id;
+  el.innerHTML = `<h2>${b.label}</h2>`;
+  el.addEventListener('click', ()=> onBucketTap(b.id, el));
+  // Progressive-enhancement drag target (works alongside tap, never required)
+  el.addEventListener('dragover', e=>{ e.preventDefault(); el.classList.add('dragover'); });
+  el.addEventListener('dragleave', ()=> el.classList.remove('dragover'));
+  el.addEventListener('drop', e=>{
+    e.preventDefault(); el.classList.remove('dragover');
+    const id = Number(e.dataTransfer.getData('text/plain'));
+    const item = ITEMS.find(i=>i.id===id);
+    if(item) place(item, b.id, el);
+  });
+  bucketsEl.appendChild(el);
+});
+
+shuffle(ITEMS).forEach(item=>{
+  const el = document.createElement('div');
+  el.className = 'item';
+  el.textContent = item.text;
+  el.draggable = true;
+  el.dataset.id = item.id;
+  el.setAttribute('role','button');
+  el.setAttribute('tabindex','0');
+  el.addEventListener('click', ()=> onItemTap(item, el));
+  el.addEventListener('dragstart', e=> e.dataTransfer.setData('text/plain', item.id));
+  pool.appendChild(el);
+});
+
+function onItemTap(item, el){
+  document.querySelectorAll('.item.selected').forEach(i=>i.classList.remove('selected'));
+  selectedItem = { item, el };
+  el.classList.add('selected');
+  document.getElementById('status').textContent = 'Agora toca na categoria certa.';
+}
+
+function onBucketTap(bucketId, bucketEl){
+  if(!selectedItem) return;
+  place(selectedItem.item, bucketId, bucketEl);
+  selectedItem = null;
+}
+
+function place(item, bucketId, bucketEl){
+  const itemEl = pool.querySelector(`.item[data-id="${item.id}"]`);
+  const correct = item.category === bucketId;
+  const placedEl = document.createElement('div');
+  placedEl.className = 'placed-item';
+  placedEl.textContent = item.text;
+
+  if(correct){
+    itemEl.classList.add('placed');
+    bucketEl.appendChild(placedEl);
+    placedCount++;
+    document.getElementById('status').textContent = 'Certo!';
+    if(placedCount === ITEMS.length){
+      document.getElementById('done').classList.add('show');
+      document.getElementById('status').textContent = '';
+    }
+  } else {
+    document.getElementById('status').textContent = 'Não é bem isso, tenta outra vez.';
+    itemEl.classList.remove('selected');
+    placedEl.classList.add('wrong-flash');
+    bucketEl.appendChild(placedEl);
+    setTimeout(()=> placedEl.remove(), 500);
+  }
+}
+</script>
+</body>
+</html>

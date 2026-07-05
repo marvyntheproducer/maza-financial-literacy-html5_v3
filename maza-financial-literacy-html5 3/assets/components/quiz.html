@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<!--
+  Randomized quiz component. Use for end-of-module checkpoints. Mixed question types
+  (multiple-choice, true/false), randomized order/selection, no timer, immediate per-question
+  feedback, results screen with trophy at the end (inline SVG — never fails to render).
+-->
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Questionário</title>
+<style>
+  :root{ --maza-blue:#1CABE2; --maza-orange:#F26A21; --maza-green:#4CAF50; --maza-red:#E2574C;
+    --maza-bg:#F5FAFC; --maza-text:#1A2733; --maza-white:#FFFFFF;
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  body{margin:0;background:var(--maza-bg);color:var(--maza-text);padding:20px;}
+  .progress{height:8px;background:#DCEBF2;border-radius:4px;overflow:hidden;max-width:480px;
+    margin:0 auto 16px;}
+  .progress-fill{height:100%;background:var(--maza-blue);width:0%;transition:width .3s;}
+  .card{background:var(--maza-white);border-radius:16px;padding:20px;max-width:480px;
+    margin:0 auto;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+  .question{font-size:17px;font-weight:600;margin-bottom:16px;}
+  .option{display:block;width:100%;text-align:left;font-size:16px;font-weight:600;
+    background:var(--maza-white);border:2px solid var(--maza-blue);border-radius:12px;
+    padding:14px 16px;margin-top:10px;cursor:pointer;min-height:56px;}
+  .option.correct{background:#E7F6E7;border-color:var(--maza-green);}
+  .option.incorrect{background:#FBEAEA;border-color:var(--maza-red);}
+  .option:disabled{cursor:default;}
+  .feedback{margin-top:14px;border-radius:12px;padding:14px 16px;font-weight:600;display:none;}
+  .feedback.show{display:block;}
+  .feedback.correct{background:#E7F6E7;color:#1E7B1E;}
+  .feedback.incorrect{background:#FBEAEA;color:#B3261E;}
+  button.next{margin-top:16px;font-size:17px;font-weight:600;border:none;border-radius:12px;
+    min-height:56px;padding:12px 24px;background:var(--maza-orange);color:#fff;cursor:pointer;
+    width:100%;display:none;}
+  button.next.show{display:block;}
+  .results{max-width:480px;margin:0 auto;text-align:center;padding:20px;}
+  .trophy{width:110px;height:110px;margin:0 auto 12px;}
+</style>
+</head>
+<body>
+<div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+<div id="app"></div>
+
+<script>
+/*
+  Replace QUESTIONS with the real bank for this module. type: "mc" (multiple choice) or
+  "tf" (true/false). Mix types across the bank per the quiz standard. Set QUESTIONS_PER_ATTEMPT
+  lower than the bank size so different learners can get different subsets.
+*/
+const QUESTIONS = [
+  { type:"mc", q:"O que significa a letra 'M' em SMART?",
+    options:["Mensurável","Motivador","Money"], correctIndex:0,
+    explain:"M é de Mensurável — o objectivo precisa de um número para saberes o teu progresso." },
+  { type:"tf", q:"Um orçamento serve para restringir a tua liberdade.",
+    options:["Verdadeiro","Falso"], correctIndex:1,
+    explain:"Falso — um orçamento é uma ferramenta de planeamento, não uma restrição." },
+  { type:"mc", q:"Qual destes é um exemplo de Custo Fixo?",
+    options:["Snacks","Dados do telemóvel (plano mensal)","Saídas com amigos"], correctIndex:1,
+    explain:"Um plano mensal de dados é um custo fixo — paga-se sempre o mesmo, independentemente do uso." },
+];
+const QUESTIONS_PER_ATTEMPT = 3;
+
+function shuffle(arr){ return arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]); }
+
+const attempt = shuffle(QUESTIONS).slice(0, Math.min(QUESTIONS_PER_ATTEMPT, QUESTIONS.length));
+let current = 0;
+let score = 0;
+
+renderQuestion();
+
+function renderQuestion(){
+  const q = attempt[current];
+  document.getElementById('progressFill').style.width = `${(current/attempt.length)*100}%`;
+
+  // Shuffle option order but track the correct text, not the original index,
+  // since the index changes after shuffling.
+  const correctText = q.options[q.correctIndex];
+  const shuffledOptions = shuffle(q.options.map((text,i)=>({text, correct:i===q.correctIndex})));
+
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="card">
+      <p class="question">${q.q}</p>
+      <div id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next" id="nextBtn">Seguinte</button>
+    </div>`;
+
+  const optionsEl = document.getElementById('options');
+  let answered = false;
+  shuffledOptions.forEach(opt=>{
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = opt.text;
+    btn.addEventListener('click', ()=>{
+      if(answered) return;
+      answered = true;
+      document.querySelectorAll('.option').forEach(b=> b.disabled = true);
+      btn.classList.add(opt.correct ? 'correct' : 'incorrect');
+      if(opt.correct) score++;
+      else {
+        const correctBtn = Array.from(document.querySelectorAll('.option'))
+          .find(b => b.textContent === correctText);
+        if(correctBtn) correctBtn.classList.add('correct');
+      }
+      const fb = document.getElementById('feedback');
+      fb.textContent = q.explain;
+      fb.classList.add('show', opt.correct ? 'correct' : 'incorrect');
+      document.getElementById('nextBtn').classList.add('show');
+    });
+    optionsEl.appendChild(btn);
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', ()=>{
+    current++;
+    if(current < attempt.length){ renderQuestion(); }
+    else { showResults(); }
+  });
+}
+
+function showResults(){
+  document.getElementById('progressFill').style.width = '100%';
+  document.getElementById('app').innerHTML = `
+    <div class="results">
+      <svg class="trophy" viewBox="0 0 100 100" role="img" aria-label="Troféu de conclusão">
+        <circle cx="50" cy="38" r="26" fill="none" stroke="var(--maza-orange)" stroke-width="6"/>
+        <path d="M24 38 Q10 38 10 24 Q10 14 24 16" fill="none" stroke="var(--maza-orange)" stroke-width="5"/>
+        <path d="M76 38 Q90 38 90 24 Q90 14 76 16" fill="none" stroke="var(--maza-orange)" stroke-width="5"/>
+        <rect x="42" y="60" width="16" height="14" fill="var(--maza-orange)"/>
+        <rect x="30" y="74" width="40" height="8" rx="3" fill="var(--maza-orange)"/>
+      </svg>
+      <h2>Acertaste ${score} de ${attempt.length}!</h2>
+      <button class="next show" onclick="location.reload()">Repetir</button>
+    </div>`;
+}
+</script>
+</body>
+</html>

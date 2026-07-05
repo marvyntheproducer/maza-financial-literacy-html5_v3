@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!--
+  Budget allocation component. Use for: My First Budget, splitting income across the four
+  ESSD/GPGD choices. Uses +/- stepper buttons rather than a drag slider by default — steppers
+  are the safer touch pattern; a slider variant is noted at the bottom if a lesson specifically
+  wants that feel, but the stepper is the recommended default.
+-->
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>O Meu Orçamento</title>
+<style>
+  :root{ --maza-blue:#1CABE2; --maza-orange:#F26A21; --maza-green:#4CAF50; --maza-red:#E2574C;
+    --maza-bg:#F5FAFC; --maza-text:#1A2733; --maza-white:#FFFFFF;
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  body{margin:0;background:var(--maza-bg);color:var(--maza-text);padding:20px;}
+  h1{font-size:18px;text-align:center;}
+  .total-bar{background:var(--maza-white);border-radius:14px;padding:16px;text-align:center;
+    margin-bottom:16px;font-weight:700;font-size:18px;}
+  .total-bar .remaining{color:var(--maza-orange);}
+  .total-bar .remaining.zero{color:var(--maza-green);}
+  .total-bar .remaining.over{color:var(--maza-red);}
+
+  .row{background:var(--maza-white);border-radius:14px;padding:14px 16px;margin-bottom:10px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .row .label{font-weight:600;flex:1;}
+  .stepper{display:flex;align-items:center;gap:10px;}
+  .stepper button{width:44px;height:44px;border-radius:50%;border:2px solid var(--maza-blue);
+    background:var(--maza-white);color:var(--maza-blue);font-size:22px;font-weight:700;
+    cursor:pointer;}
+  .stepper button:active{background:var(--maza-blue);color:#fff;}
+  .stepper .amount{min-width:70px;text-align:center;font-weight:700;}
+
+  .status{text-align:center;margin-top:12px;font-weight:600;min-height:24px;}
+  button.confirm{display:block;margin:16px auto 0;font-size:17px;font-weight:600;border:none;
+    border-radius:12px;min-height:56px;padding:12px 24px;background:var(--maza-orange);
+    color:#fff;cursor:pointer;width:100%;max-width:400px;}
+  button.confirm:disabled{opacity:.5;}
+</style>
+</head>
+<body>
+<h1 id="title">Distribui os teus 500 MT</h1>
+<div class="total-bar">
+  Por atribuir: <span class="remaining" id="remaining">500 MT</span>
+</div>
+
+<div id="rows"></div>
+
+<div class="status" id="status" aria-live="polite"></div>
+<button class="confirm" id="confirmBtn" disabled>Confirmar Orçamento</button>
+
+<script>
+// Replace with the real total and categories for this lesson. `step` controls how much
+// each tap of +/- moves — keep it a round, realistic number (e.g. 10 or 25 MT).
+const TOTAL = 500;
+const STEP = 25;
+const CATEGORIES = [
+  { id: "ganhar",  label: "Guardar para o Objectivo" },
+  { id: "gastar",  label: "Gastos do Dia-a-Dia" },
+  { id: "doar",    label: "Partilhar / Doar" },
+];
+
+const state = {};
+CATEGORIES.forEach(c => state[c.id] = 0);
+
+const rowsEl = document.getElementById('rows');
+CATEGORIES.forEach(cat=>{
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `
+    <span class="label">${cat.label}</span>
+    <div class="stepper">
+      <button aria-label="Diminuir" data-cat="${cat.id}" data-dir="-1">−</button>
+      <span class="amount" id="amt-${cat.id}">0 MT</span>
+      <button aria-label="Aumentar" data-cat="${cat.id}" data-dir="1">+</button>
+    </div>`;
+  rowsEl.appendChild(row);
+});
+
+rowsEl.addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-cat]');
+  if(!btn) return;
+  const cat = btn.dataset.cat;
+  const dir = Number(btn.dataset.dir);
+  const currentTotal = Object.values(state).reduce((a,b)=>a+b,0);
+  const next = state[cat] + dir*STEP;
+  if(next < 0) return;
+  if(dir > 0 && currentTotal + STEP > TOTAL) return; // can't overallocate
+  state[cat] = next;
+  document.getElementById(`amt-${cat}`).textContent = `${next} MT`;
+  updateRemaining();
+});
+
+function updateRemaining(){
+  const used = Object.values(state).reduce((a,b)=>a+b,0);
+  const remaining = TOTAL - used;
+  const el = document.getElementById('remaining');
+  el.textContent = `${remaining} MT`;
+  el.classList.toggle('zero', remaining === 0);
+  el.classList.toggle('over', remaining < 0);
+  const confirmBtn = document.getElementById('confirmBtn');
+  confirmBtn.disabled = remaining !== 0;
+  document.getElementById('status').textContent =
+    remaining === 0 ? 'Orçamento completo — cada metical tem um destino.' : '';
+}
+
+document.getElementById('confirmBtn').addEventListener('click', ()=>{
+  const savingsShare = state['ganhar'] || 0;
+  let reaction = '';
+  if(savingsShare === 0){
+    reaction = 'Repara: não sobrou nada para o teu objectivo. Queres ajustar?';
+  } else {
+    reaction = 'Bom trabalho — reservaste algo para o teu objectivo antes de gastar o resto.';
+  }
+  document.getElementById('status').textContent = reaction;
+});
+</script>
+</body>
+</html>

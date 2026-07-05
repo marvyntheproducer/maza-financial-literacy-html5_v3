@@ -1,0 +1,8 @@
+<svg width="100%" viewBox="0 0 90 100" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Barco de Pesca</title>
+<path d="M47,18 L47,55 L75,55 Z" fill="#EAF7FC" stroke="#0B7FB0" stroke-width="1"/>
+<rect x="43" y="15" width="4" height="43" fill="#6B4226"/>
+<path d="M43,15 L50,15 L47,22 Z" fill="#F26A21"/>
+<path d="M15,75 Q45,90 75,75 L68,60 L22,60 Z" fill="#8B5A2B"/>
+<path d="M5,80 Q15,74 25,80 T45,80 T65,80 T85,80" stroke="#1CABE2" stroke-width="3" fill="none"/>
+</svg>

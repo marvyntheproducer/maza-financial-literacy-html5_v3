@@ -1,0 +1,8 @@
+<svg width="100%" viewBox="0 0 90 100" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Bidão de Água</title>
+<rect x="34" y="10" width="20" height="16" rx="7" fill="none" stroke="#0B7FB0" stroke-width="5"/>
+<rect x="58" y="16" width="10" height="14" rx="3" fill="#0B7FB0"/>
+<circle cx="63" cy="14" r="4" fill="#F26A21"/>
+<rect x="20" y="24" width="50" height="62" rx="10" fill="#1CABE2"/>
+<rect x="20" y="50" width="50" height="12" fill="#EAF7FC"/>
+</svg>

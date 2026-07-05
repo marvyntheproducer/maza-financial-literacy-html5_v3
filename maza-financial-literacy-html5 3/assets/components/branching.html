@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<!--
+  Branching scenario component. Use for: peer pressure, predatory lending, over-indebtedness,
+  insurance decisions — anywhere the competency is a judgment call, not a fact recall.
+  No timer on any choice screen, even if the story is time-pressured — represent urgency
+  through the text, never a real countdown (see known-pitfalls.md).
+-->
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>O Que Farias?</title>
+<style>
+  :root{ --maza-blue:#1CABE2; --maza-orange:#F26A21; --maza-green:#4CAF50; --maza-red:#E2574C;
+    --maza-bg:#F5FAFC; --maza-text:#1A2733; --maza-white:#FFFFFF;
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  body{margin:0;background:var(--maza-bg);color:var(--maza-text);min-height:100vh;
+    display:flex;flex-direction:column;}
+  header{padding:16px 20px;background:var(--maza-blue);color:#fff;}
+  header h1{font-size:18px;margin:0;}
+  main{flex:1;padding:20px;display:flex;flex-direction:column;gap:16px;max-width:520px;
+    margin:0 auto;width:100%;}
+  .card{background:var(--maza-white);border-radius:16px;padding:20px;
+    box-shadow:0 2px 8px rgba(0,0,0,.06);}
+  .story{font-size:17px;line-height:1.5;}
+  .choice{display:block;width:100%;text-align:left;font-size:16px;font-weight:600;
+    background:var(--maza-white);border:2px solid var(--maza-blue);border-radius:12px;
+    padding:14px 16px;margin-top:10px;cursor:pointer;min-height:56px;}
+  .choice:active{background:#E9F7FC;}
+  .outcome{border-radius:12px;padding:16px;margin-top:8px;}
+  .outcome.good{background:#E7F6E7;border-left:6px solid var(--maza-green);}
+  .outcome.caution{background:#FBEAEA;border-left:6px solid var(--maza-red);}
+  button.next{margin-top:16px;font-size:17px;font-weight:600;border:none;border-radius:12px;
+    min-height:56px;padding:12px 24px;background:var(--maza-orange);color:#fff;cursor:pointer;
+    width:100%;}
+</style>
+</head>
+<body>
+<header><h1 id="title">O Que Farias?</h1></header>
+<main id="app"></main>
+
+<script>
+/*
+  Each node: { id, story, choices: [{ text, outcome: {type:'good'|'caution', text}, next }] }
+  `next` = id of the following node, or null to end the scenario.
+  Replace STORY with the real scenario content for this lesson.
+*/
+const STORY = {
+  start: {
+    text: "Os teus amigos estão a comprar ténis novos e dizem para os acompanhares. Tens dinheiro guardado para o teu objectivo, mas eles insistem.",
+    choices: [
+      { text: "Vou também, só desta vez.",
+        outcome: { type: "caution", text: "Usaste dinheiro do teu objectivo por pressão social. Isto pode acontecer — mas cada vez que acontece, o teu objectivo demora mais tempo a ser alcançado." },
+        next: "reflect" },
+      { text: "Digo que estou a poupar para algo importante.",
+        outcome: { type: "good", text: "Protegeste o teu objectivo e foste honesto com os teus amigos sobre a tua prioridade." },
+        next: "reflect" },
+    ]
+  },
+  reflect: {
+    text: "Situações como esta vão acontecer muitas vezes. O que é mais importante lembrar da próxima vez?",
+    choices: [
+      { text: "O meu objectivo foi uma escolha minha, não deles.",
+        outcome: { type: "good", text: "Exactamente — lembrar porque o objectivo importa para ti torna mais fácil dizer não." },
+        next: null },
+      { text: "Não há problema em gastar de vez em quando.",
+        outcome: { type: "caution", text: "Gastar ocasionalmente não é o problema — o problema é quando 'de vez em quando' se torna a rotina." },
+        next: null },
+    ]
+  }
+};
+
+const app = document.getElementById('app');
+render('start');
+
+function render(nodeId){
+  const node = STORY[nodeId];
+  app.innerHTML = `
+    <div class="card">
+      <p class="story">${node.text}</p>
+      <div id="choices"></div>
+    </div>`;
+  const choicesEl = document.getElementById('choices');
+  node.choices.forEach(choice=>{
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = choice.text;
+    btn.addEventListener('click', ()=> showOutcome(choice, nodeId));
+    choicesEl.appendChild(btn);
+  });
+}
+
+function showOutcome(choice, currentNodeId){
+  app.innerHTML = `
+    <div class="card">
+      <div class="outcome ${choice.outcome.type}">
+        <p>${choice.outcome.text}</p>
+      </div>
+      ${choice.next ? '<button class="next" id="continueBtn">Continuar</button>'
+                     : '<button class="next" id="continueBtn">Concluir</button>'}
+    </div>`;
+  document.getElementById('continueBtn').addEventListener('click', ()=>{
+    if(choice.next){ render(choice.next); }
+    else { app.innerHTML = '<div class="card" style="text-align:center;"><p><strong>Concluíste este cenário.</strong></p><button class="next" onclick="location.reload()">Repetir</button></div>'; }
+  });
+}
+</script>
+</body>
+</html>

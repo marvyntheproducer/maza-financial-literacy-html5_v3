@@ -1,0 +1,13 @@
+<svg width="100%" viewBox="0 0 90 100" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Chapa (Transporte Público)</title>
+<rect x="8" y="35" width="74" height="35" rx="8" fill="#1CABE2"/>
+<rect x="8" y="35" width="74" height="9" rx="4" fill="#0B7FB0"/>
+<rect x="16" y="46" width="14" height="12" rx="2" fill="#EAF7FC"/>
+<rect x="34" y="46" width="14" height="12" rx="2" fill="#EAF7FC"/>
+<rect x="52" y="46" width="14" height="12" rx="2" fill="#EAF7FC"/>
+<rect x="76" y="52" width="6" height="8" rx="2" fill="#F26A21"/>
+<circle cx="26" cy="74" r="9" fill="#2B1B12"/>
+<circle cx="26" cy="74" r="4" fill="#EAF7FC"/>
+<circle cx="64" cy="74" r="9" fill="#2B1B12"/>
+<circle cx="64" cy="74" r="4" fill="#EAF7FC"/>
+</svg>

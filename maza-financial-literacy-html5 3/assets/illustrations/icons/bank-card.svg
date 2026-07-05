@@ -1,0 +1,9 @@
+<svg width="100%" viewBox="0 0 90 100" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Cartão Bancário</title>
+<rect x="8" y="25" width="74" height="50" rx="6" fill="#0B7FB0"/>
+<rect x="8" y="35" width="74" height="10" fill="#083E58"/>
+<rect x="16" y="55" width="14" height="10" rx="2" fill="#F26A21"/>
+<rect x="16" y="68" width="8" height="4" fill="#EAF7FC"/>
+<rect x="28" y="68" width="8" height="4" fill="#EAF7FC"/>
+<rect x="40" y="68" width="8" height="4" fill="#EAF7FC"/>
+</svg>

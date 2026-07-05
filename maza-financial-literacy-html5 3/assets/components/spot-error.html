@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!--
+  Spot-the-error component. Use for: Fix Weak Goals, Spot the missing SMART letter.
+  Presents a flawed example and asks the learner to identify what's wrong before optionally
+  fixing it. Diagnostic step — harder than recall, easier than free creation.
+-->
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>O Que Está a Faltar?</title>
+<style>
+  :root{ --maza-blue:#1CABE2; --maza-orange:#F26A21; --maza-green:#4CAF50; --maza-red:#E2574C;
+    --maza-bg:#F5FAFC; --maza-text:#1A2733; --maza-white:#FFFFFF;
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  body{margin:0;background:var(--maza-bg);color:var(--maza-text);padding:20px;}
+  h1{font-size:18px;text-align:center;}
+  .example{background:var(--maza-white);border-left:6px solid var(--maza-blue);border-radius:12px;
+    padding:18px;font-size:17px;font-style:italic;margin:16px 0;}
+  .options{display:flex;flex-direction:column;gap:10px;}
+  .option{background:var(--maza-white);border:2px solid var(--maza-blue);border-radius:12px;
+    padding:14px 16px;font-size:16px;font-weight:600;text-align:left;cursor:pointer;min-height:56px;}
+  .option.correct{background:#E7F6E7;border-color:var(--maza-green);}
+  .option.incorrect{background:#FBEAEA;border-color:var(--maza-red);}
+  .option:disabled{cursor:default;}
+  .feedback{margin-top:14px;border-radius:12px;padding:14px 16px;font-weight:600;display:none;}
+  .feedback.show{display:block;}
+  .feedback.correct{background:#E7F6E7;color:#1E7B1E;}
+  .feedback.incorrect{background:#FBEAEA;color:#B3261E;}
+  button.next{margin-top:16px;font-size:17px;font-weight:600;border:none;border-radius:12px;
+    min-height:56px;padding:12px 24px;background:var(--maza-orange);color:#fff;cursor:pointer;
+    width:100%;display:none;}
+  button.next.show{display:block;}
+</style>
+</head>
+<body>
+<h1 id="title">O Que Está a Faltar Neste Objectivo?</h1>
+
+<div class="example" id="example">"Quero ter mais dinheiro."</div>
+
+<div class="options" id="options"></div>
+<div class="feedback" id="feedback"></div>
+<button class="next" id="nextBtn" onclick="location.reload()">Repetir</button>
+
+<script>
+// Replace with the real flawed example and options for this lesson.
+const OPTIONS = [
+  { text: "Falta ser Específico (não diz quanto dinheiro nem para quê)", correct: true,
+    explain: "Exacto. \"Mais dinheiro\" não diz uma quantia nem um objectivo concreto." },
+  { text: "Falta ser Relevante", correct: false,
+    explain: "Ainda não sabemos se é relevante para a pessoa — o problema mais claro aqui é a falta de especificidade." },
+  { text: "Falta ter um Prazo", correct: false,
+    explain: "É verdade que também falta um prazo, mas o problema mais óbvio é que nem sequer diz quanto dinheiro." },
+];
+
+const optionsEl = document.getElementById('options');
+let answered = false;
+
+function shuffle(arr){ return arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]); }
+
+shuffle(OPTIONS).forEach(opt=>{
+  const btn = document.createElement('button');
+  btn.className = 'option';
+  btn.textContent = opt.text;
+  btn.addEventListener('click', ()=> onAnswer(opt, btn));
+  optionsEl.appendChild(btn);
+});
+
+function onAnswer(opt, btn){
+  if(answered) return;
+  answered = true;
+  document.querySelectorAll('.option').forEach(b=> b.disabled = true);
+  btn.classList.add(opt.correct ? 'correct' : 'incorrect');
+
+  const fb = document.getElementById('feedback');
+  fb.textContent = opt.explain;
+  fb.classList.add('show', opt.correct ? 'correct' : 'incorrect');
+
+  if(!opt.correct){
+    const correctBtn = Array.from(document.querySelectorAll('.option'))
+      .find(b => b.textContent === OPTIONS.find(o=>o.correct).text);
+    if(correctBtn) correctBtn.classList.add('correct');
+  }
+  document.getElementById('nextBtn').classList.add('show');
+}
+</script>
+</body>
+</html>

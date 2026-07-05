@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!--
+  Matching pairs component. Tap-tap only, no dragging — the safest mechanic for low-end
+  touchscreens. Use for: SMART letters to definitions, vocabulary to meaning (Xitique, NUIT...).
+  Replace PAIRS with real content. Keep pair count small (4-6) — long lists get scrolly and
+  hard to scan on a small phone screen.
+-->
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Fazer Corresponder</title>
+<style>
+  :root{ --maza-blue:#1CABE2; --maza-orange:#F26A21; --maza-green:#4CAF50; --maza-bg:#F5FAFC;
+    --maza-text:#1A2733; --maza-white:#FFFFFF; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{margin:0;background:var(--maza-bg);color:var(--maza-text);padding:20px;touch-action:manipulation;}
+  h1{font-size:18px;text-align:center;}
+  .board{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:480px;margin:20px auto;}
+  .card{background:var(--maza-white);border:3px solid var(--maza-blue);border-radius:14px;
+    min-height:64px;padding:12px;font-size:16px;font-weight:600;display:flex;align-items:center;
+    justify-content:center;text-align:center;cursor:pointer;user-select:none;transition:all .15s;}
+  .card.selected{background:var(--maza-blue);color:var(--maza-white);}
+  .card.matched{background:#E7F6E7;border-color:var(--maza-green);color:#1E7B1E;cursor:default;}
+  .card.wrong{animation:shake .3s;}
+  @keyframes shake{25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+  .status{text-align:center;margin-top:16px;font-weight:600;min-height:24px;}
+  .done{text-align:center;display:none;}
+  .done.show{display:block;}
+  button{font-size:17px;font-weight:600;border:none;border-radius:12px;min-height:56px;
+    padding:12px 24px;background:var(--maza-orange);color:#fff;cursor:pointer;}
+</style>
+</head>
+<body>
+<h1 id="title">Faz Corresponder Cada Letra ao Seu Significado</h1>
+<div class="board" id="board"></div>
+<div class="status" id="status" aria-live="polite"></div>
+<div class="done" id="done">
+  <p><strong>Concluíste!</strong></p>
+  <button onclick="location.reload()">Repetir</button>
+</div>
+
+<script>
+// Replace with the real pairs for this lesson. left/right get shuffled independently
+// and displayed as two shuffled columns so position never gives the answer away.
+const PAIRS = [
+  { id: 1, left: "S", right: "Específico" },
+  { id: 2, left: "M", right: "Mensurável" },
+  { id: 3, left: "A", right: "Atingível" },
+  { id: 4, left: "R", right: "Relevante" },
+];
+
+function shuffle(arr){ return arr.map(v=>[Math.random(),v]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]); }
+
+const board = document.getElementById('board');
+const leftCards = shuffle(PAIRS.map(p=>({...p, side:'left', text:p.left})));
+const rightCards = shuffle(PAIRS.map(p=>({...p, side:'right', text:p.right})));
+
+// Interleave so the two columns render side by side in the CSS grid
+leftCards.forEach((l, i)=>{
+  board.appendChild(makeCard(l));
+  board.appendChild(makeCard(rightCards[i]));
+});
+
+let selected = null;
+let matchedCount = 0;
+
+function makeCard(data){
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.textContent = data.text;
+  el.setAttribute('role','button');
+  el.setAttribute('tabindex','0');
+  el.dataset.id = data.id;
+  el.dataset.side = data.side;
+  el.addEventListener('click', ()=> onTap(el, data));
+  return el;
+}
+
+function onTap(el, data){
+  if(el.classList.contains('matched')) return;
+  if(!selected){
+    selected = { el, data };
+    el.classList.add('selected');
+    return;
+  }
+  if(selected.el === el) return; // tapped same card twice
+  if(selected.data.side === data.side){
+    // same column tapped twice — just move the selection, not an error
+    selected.el.classList.remove('selected');
+    selected = { el, data };
+    el.classList.add('selected');
+    return;
+  }
+  if(selected.data.id === data.id){
+    // Correct match
+    selected.el.classList.remove('selected');
+    selected.el.classList.add('matched');
+    el.classList.add('matched');
+    matchedCount++;
+    document.getElementById('status').textContent = 'Certo!';
+    selected = null;
+    if(matchedCount === PAIRS.length){
+      document.getElementById('done').classList.add('show');
+      document.getElementById('status').textContent = '';
+    }
+  } else {
+    // Incorrect — brief shake, no penalty, try again
+    el.classList.add('wrong');
+    selected.el.classList.add('wrong');
+    document.getElementById('status').textContent = 'Tenta outra vez.';
+    setTimeout(()=>{
+      el.classList.remove('wrong');
+      selected.el.classList.remove('wrong','selected');
+      selected = null;
+    }, 400);
+  }
+}
+</script>
+</body>
+</html>

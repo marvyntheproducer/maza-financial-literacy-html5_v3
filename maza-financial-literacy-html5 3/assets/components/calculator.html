@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<!--
+  Interactive calculator component. Use for: calculating total repayment (capital + interest
+  + fees), breaking a savings goal into weekly amounts. Shows the calculation step by step,
+  not just a final number, so the learner connects their own input to the mechanism.
+  Uses stepper buttons instead of a free-text number field where practical, since typing is a
+  literacy/friction risk — free text is included here only where a stepper isn't realistic
+  (loan amounts can be large), but keep step sizes sensible.
+-->
+<html lang="pt-MZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Calcula o Teu Empréstimo</title>
+<style>
+  :root{ --maza-blue:#1CABE2; --maza-orange:#F26A21; --maza-green:#4CAF50;
+    --maza-bg:#F5FAFC; --maza-text:#1A2733; --maza-white:#FFFFFF;
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  body{margin:0;background:var(--maza-bg);color:var(--maza-text);padding:20px;}
+  h1{font-size:18px;text-align:center;}
+  .card{background:var(--maza-white);border-radius:16px;padding:20px;margin-bottom:14px;
+    box-shadow:0 2px 8px rgba(0,0,0,.06);}
+  label{font-weight:600;display:block;margin-bottom:8px;}
+  .stepper{display:flex;align-items:center;gap:14px;justify-content:center;}
+  .stepper button{width:48px;height:48px;border-radius:50%;border:2px solid var(--maza-blue);
+    background:var(--maza-white);color:var(--maza-blue);font-size:24px;font-weight:700;
+    cursor:pointer;}
+  .stepper button:active{background:var(--maza-blue);color:#fff;}
+  .stepper .value{min-width:110px;text-align:center;font-weight:700;font-size:20px;}
+
+  .steps{list-style:none;padding:0;margin:0;}
+  .steps li{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #EEF4F7;
+    font-size:16px;}
+  .steps li.total{font-weight:700;font-size:18px;border-bottom:none;padding-top:14px;color:var(--maza-orange);}
+</style>
+</head>
+<body>
+<h1 id="title">Quanto Vou Pagar No Total?</h1>
+
+<div class="card">
+  <label for="capital">Capital pedido (MT)</label>
+  <div class="stepper">
+    <button aria-label="Diminuir" id="capDown">−</button>
+    <span class="value" id="capitalVal">1000 MT</span>
+    <button aria-label="Aumentar" id="capUp">+</button>
+  </div>
+</div>
+
+<div class="card">
+  <label>Juros (10% do capital) e Taxa de Serviço (fixa)</label>
+  <ul class="steps">
+    <li><span>Capital</span><span id="rowCapital">1000 MT</span></li>
+    <li><span>+ Juros (10%)</span><span id="rowInterest">100 MT</span></li>
+    <li><span>+ Taxa de serviço</span><span id="rowFee">50 MT</span></li>
+    <li class="total"><span>= Total a pagar</span><span id="rowTotal">1150 MT</span></li>
+  </ul>
+</div>
+
+<div class="card" id="reactionCard" style="display:none;">
+  <p id="reactionText"></p>
+</div>
+
+<script>
+// Replace with the real numbers/logic for this lesson.
+const STEP = 100;
+const MIN = 100;
+const MAX = 5000;
+const INTEREST_RATE = 0.10;
+const SERVICE_FEE = 50;
+
+let capital = 1000;
+
+function render(){
+  document.getElementById('capitalVal').textContent = `${capital} MT`;
+  const interest = Math.round(capital * INTEREST_RATE);
+  const total = capital + interest + SERVICE_FEE;
+  document.getElementById('rowCapital').textContent = `${capital} MT`;
+  document.getElementById('rowInterest').textContent = `${interest} MT`;
+  document.getElementById('rowFee').textContent = `${SERVICE_FEE} MT`;
+  document.getElementById('rowTotal').textContent = `${total} MT`;
+
+  const reactionCard = document.getElementById('reactionCard');
+  const reactionText = document.getElementById('reactionText');
+  if(total > capital * 1.3){
+    reactionCard.style.display = 'block';
+    reactionText.textContent = 'Repara: estás a pagar bastante mais do que pediste. Consegues cobrir isto com o teu rendimento actual?';
+  } else {
+    reactionCard.style.display = 'none';
+  }
+}
+
+document.getElementById('capDown').addEventListener('click', ()=>{
+  capital = Math.max(MIN, capital - STEP);
+  render();
+});
+document.getElementById('capUp').addEventListener('click', ()=>{
+  capital = Math.min(MAX, capital + STEP);
+  render();
+});
+
+render();
+</script>
+</body>
+</html>

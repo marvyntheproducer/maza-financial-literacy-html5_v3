@@ -1,0 +1,12 @@
+<svg width="100%" viewBox="0 0 90 100" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Capulana</title>
+<rect x="10" y="15" width="70" height="70" rx="6" fill="#E2574C"/>
+<rect x="18" y="24" width="12" height="12" fill="#FFFFFF" transform="rotate(45 24 30)"/>
+<rect x="38" y="24" width="12" height="12" fill="#F26A21" transform="rotate(45 44 30)"/>
+<rect x="58" y="24" width="12" height="12" fill="#FFFFFF" transform="rotate(45 64 30)"/>
+<rect x="28" y="43" width="12" height="12" fill="#F26A21" transform="rotate(45 34 49)"/>
+<rect x="48" y="43" width="12" height="12" fill="#FFFFFF" transform="rotate(45 54 49)"/>
+<rect x="18" y="62" width="12" height="12" fill="#F26A21" transform="rotate(45 24 68)"/>
+<rect x="38" y="62" width="12" height="12" fill="#FFFFFF" transform="rotate(45 44 68)"/>
+<rect x="58" y="62" width="12" height="12" fill="#F26A21" transform="rotate(45 64 68)"/>
+</svg>
